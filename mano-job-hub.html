@@ -1,0 +1,775 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <meta name="apple-mobile-web-app-title" content="Job Hub" />
+  <meta name="theme-color" content="#131110" />
+  <title>Mano's Job Hub</title>
+
+  <!-- PWA Manifest inline -->
+  <script>
+    const manifestData = {
+      name: "Mano's Job Hub",
+      short_name: "Job Hub",
+      start_url: ".",
+      display: "standalone",
+      background_color: "#f8f7f4",
+      theme_color: "#131110",
+      icons: [{
+        src: "data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23131110'/><text y='.9em' font-size='70' x='12'>📄</text></svg>",
+        sizes: "192x192", type: "image/svg+xml"
+      }]
+    };
+    const blob = new Blob([JSON.stringify(manifestData)], {type:'application/json'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('link');
+    link.rel = 'manifest'; link.href = url;
+    document.head.appendChild(link);
+  </script>
+
+  <!-- Apple touch icon -->
+  <link rel="apple-touch-icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'><rect width='100' height='100' rx='20' fill='%23131110'/><text y='.9em' font-size='70' x='12'>📄</text></svg>" />
+
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Syne:wght@400;600;700;800&family=Lora:ital,wght@0,400;0,500;1,400&display=swap" rel="stylesheet" />
+
+  <style>
+    *, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+    :root {
+      --bg: #f8f7f4; --surface: #ffffff; --border: #e8e4dd;
+      --text: #1a1814; --muted: #8a8278; --accent: #1a56db;
+      --accent2: #0ea5e9; --green: #10b981; --warn: #f59e0b;
+      --danger: #ef4444; --sidebar: #131110;
+      --safe-top: env(safe-area-inset-top, 0px);
+      --safe-bottom: env(safe-area-inset-bottom, 0px);
+    }
+    html, body { height: 100%; overflow: hidden; }
+    body { background: var(--bg); color: var(--text); font-family: 'Lora', Georgia, serif; }
+
+    #root { height: 100%; }
+
+    .shell { display: flex; height: 100vh; height: 100dvh; overflow: hidden; }
+
+    /* ── SIDEBAR (desktop) / BOTTOM NAV (mobile) ── */
+    .sidebar {
+      width: 220px; background: var(--sidebar); display: flex; flex-direction: column;
+      padding: calc(32px + var(--safe-top)) 0 calc(24px + var(--safe-bottom));
+      flex-shrink: 0;
+    }
+    .brand { padding: 0 24px 28px; border-bottom: 1px solid #2a2724; }
+    .brand-name { font-family: 'Syne', sans-serif; font-weight: 800; font-size: 18px; color: #fff; letter-spacing: -0.5px; line-height: 1.2; }
+    .brand-sub { font-size: 10px; color: #5a5450; margin-top: 4px; font-family: 'Syne', sans-serif; letter-spacing: 0.5px; text-transform: uppercase; }
+    .nav { margin-top: 16px; flex: 1; }
+    .nav-item { display: flex; align-items: center; gap: 12px; padding: 12px 24px; cursor: pointer; font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: #5a5450; transition: all 0.18s; border-left: 3px solid transparent; }
+    .nav-item:hover { color: #c8c0b8; background: rgba(255,255,255,0.04); }
+    .nav-item.active { color: #fff; background: rgba(255,255,255,0.07); border-left-color: var(--accent2); }
+    .nav-icon { font-size: 15px; }
+    .sidebar-footer { padding: 20px 24px 0; border-top: 1px solid #2a2724; }
+    .resume-badge { background: #1e1c1a; border: 1px solid #2a2724; border-radius: 8px; padding: 10px 12px; font-size: 11px; color: #5a5450; font-family: 'Syne', sans-serif; }
+    .resume-badge strong { display: block; color: #8a8278; margin-bottom: 2px; font-size: 10px; text-transform: uppercase; letter-spacing: 0.5px; }
+    .resume-dot { display: inline-block; width: 6px; height: 6px; border-radius: 50%; background: var(--green); margin-right: 5px; }
+
+    /* ── MAIN CONTENT ── */
+    .main { flex: 1; overflow-y: auto; padding: 40px 48px calc(40px + var(--safe-bottom)); -webkit-overflow-scrolling: touch; }
+
+    /* ── BOTTOM NAV (mobile only) ── */
+    .bottom-nav { display: none; }
+
+    @media (max-width: 700px) {
+      .shell { flex-direction: column; }
+      .sidebar { display: none; }
+      .main { padding: 20px 16px calc(80px + var(--safe-bottom)); padding-top: calc(20px + var(--safe-top)); }
+      .bottom-nav {
+        display: flex; position: fixed; bottom: 0; left: 0; right: 0;
+        background: var(--sidebar); border-top: 1px solid #2a2724;
+        padding-bottom: var(--safe-bottom); z-index: 100;
+      }
+      .bn-item { flex: 1; display: flex; flex-direction: column; align-items: center; gap: 3px; padding: 10px 4px; cursor: pointer; font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 600; color: #5a5450; transition: color 0.18s; }
+      .bn-item.active { color: var(--accent2); }
+      .bn-icon { font-size: 18px; }
+    }
+
+    /* ── TAB BODY ── */
+    .tab-body { animation: up 0.25s ease; max-width: 780px; }
+    @keyframes up { from { opacity:0; transform:translateY(8px); } to { opacity:1; transform:translateY(0); } }
+    .tab-hero { margin-bottom: 28px; }
+    .tab-hero h2 { font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--text); letter-spacing: -0.5px; }
+    .tab-hero p { color: var(--muted); font-size: 14px; margin-top: 5px; font-style: italic; }
+
+    /* ── API KEY GATE ── */
+    .api-gate { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 28px 24px; margin-bottom: 24px; }
+    .api-gate h3 { font-family: 'Syne', sans-serif; font-size: 15px; font-weight: 700; margin-bottom: 8px; }
+    .api-gate p { font-size: 13px; color: var(--muted); margin-bottom: 16px; line-height: 1.6; }
+    .api-gate a { color: var(--accent); }
+    .api-input-row { display: flex; gap: 10px; }
+    .api-input-row input { flex: 1; font-family: 'Syne', sans-serif; }
+    .api-saved { display: flex; align-items: center; gap: 10px; font-size: 13px; color: var(--green); font-family: 'Syne', sans-serif; font-weight: 600; }
+    .api-clear { background: none; border: 1.5px solid var(--border); border-radius: 6px; padding: 4px 10px; font-size: 11px; color: var(--muted); cursor: pointer; font-family: 'Syne', sans-serif; }
+    .api-clear:hover { border-color: var(--danger); color: var(--danger); }
+
+    /* ── CHIPS ── */
+    .chip-row, .source-row { display: flex; gap: 8px; flex-wrap: wrap; margin-bottom: 18px; }
+    .src-chip { padding: 6px 14px; border-radius: 20px; border: 1.5px solid var(--border); background: transparent; color: var(--muted); font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 600; cursor: pointer; transition: all 0.15s; }
+    .src-chip:hover { border-color: var(--accent); color: var(--accent); }
+    .src-chip.on { background: var(--accent); border-color: var(--accent); color: #fff; }
+
+    /* ── FIELDS ── */
+    .field { display: flex; flex-direction: column; gap: 7px; margin-bottom: 16px; }
+    .field label { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .opt { font-weight: 400; text-transform: none; font-style: italic; }
+    .paste-area { margin-bottom: 18px; }
+    .paste-label { display: flex; justify-content: space-between; align-items: center; margin-bottom: 8px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.6px; }
+    .char-count { font-weight: 600; color: var(--muted); transition: color 0.2s; }
+    .char-count.good { color: var(--green); }
+
+    input, textarea, select { background: var(--surface); border: 1.5px solid var(--border); border-radius: 10px; color: var(--text); font-family: 'Lora', serif; font-size: 14px; padding: 10px 14px; outline: none; resize: vertical; transition: border-color 0.18s; width: 100%; -webkit-appearance: none; }
+    input:focus, textarea:focus, select:focus { border-color: var(--accent); }
+    input::placeholder, textarea::placeholder { color: #c8c0b8; font-style: italic; }
+    .two-col { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    @media (max-width: 500px) { .two-col { grid-template-columns: 1fr; } }
+
+    /* ── BUTTONS ── */
+    .go-btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 26px; background: var(--text); color: #fff; border: none; border-radius: 10px; font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; cursor: pointer; transition: all 0.18s; }
+    .go-btn:active { transform: scale(0.97); }
+    .go-btn:disabled { opacity: 0.35; cursor: not-allowed; }
+    .go-btn.sm { padding: 10px 20px; font-size: 13px; }
+    .go-row { display: flex; align-items: center; gap: 14px; flex-wrap: wrap; margin-bottom: 4px; }
+
+    .btn-spin { width: 13px; height: 13px; border: 2px solid rgba(255,255,255,0.3); border-top-color: #fff; border-radius: 50%; animation: spin 0.6s linear infinite; flex-shrink: 0; display: inline-block; }
+    @keyframes spin { to { transform: rotate(360deg); } }
+
+    /* ── ELAPSED ── */
+    .elapsed { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: var(--muted); background: var(--bg); border: 1.5px solid var(--border); border-radius: 20px; padding: 6px 14px; white-space: nowrap; }
+
+    /* ── NOTIFY BANNER ── */
+    .notify-banner { display: flex; align-items: center; justify-content: space-between; gap: 14px; background: #fffbeb; border: 1.5px solid #fde68a; border-radius: 12px; padding: 14px 16px; margin-bottom: 18px; transition: all 0.2s; }
+    .notify-banner.on { background: #f0fdf4; border-color: #86efac; }
+    .notify-banner.blocked { background: #fff1f2; border-color: #fecdd3; opacity: 0.8; }
+    .notify-left { display: flex; align-items: flex-start; gap: 10px; flex: 1; min-width: 0; }
+    .notify-bell { font-size: 18px; flex-shrink: 0; }
+    .notify-title { font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; color: var(--text); }
+    .notify-sub { font-size: 11px; color: var(--muted); line-height: 1.4; margin-top: 2px; }
+    .notify-toggle { padding: 7px 16px; border-radius: 8px; border: 1.5px solid #d97706; background: transparent; color: #d97706; font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.15s; white-space: nowrap; flex-shrink: 0; }
+    .notify-toggle.on { border-color: #16a34a; color: #16a34a; }
+
+    /* ── PROGRESS ── */
+    .prog-wrap { margin-top: 18px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 18px 20px; animation: up 0.25s ease; }
+    .prog-top { display: flex; justify-content: space-between; align-items: center; margin-bottom: 10px; }
+    .prog-status { display: flex; align-items: center; gap: 8px; }
+    .prog-msg { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 600; color: var(--text); }
+    .prog-pct { font-family: 'Syne', sans-serif; font-size: 13px; font-weight: 700; color: var(--accent); }
+    .prog-track { height: 5px; background: var(--border); border-radius: 99px; overflow: hidden; margin-bottom: 14px; }
+    .prog-fill { height: 100%; border-radius: 99px; transition: width 1.4s cubic-bezier(0.4,0,0.2,1); }
+    .prog-check { width: 18px; height: 18px; background: var(--green); color: #fff; border-radius: 50%; font-size: 10px; font-weight: 800; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+    .prog-spin { width: 13px; height: 13px; border: 2px solid var(--border); border-top-color: var(--accent); border-radius: 50%; animation: spin 0.7s linear infinite; flex-shrink: 0; display: inline-block; }
+    .prog-steps { display: flex; flex-direction: column; gap: 7px; }
+    .prog-step { display: flex; align-items: center; gap: 9px; font-size: 12px; font-family: 'Syne', sans-serif; color: #c8c0b8; transition: color 0.2s; }
+    .prog-step.cur { color: var(--accent); font-weight: 600; }
+    .prog-step.done { color: var(--green); }
+    .prog-dot { width: 6px; height: 6px; border-radius: 50%; background: var(--border); flex-shrink: 0; transition: background 0.2s; }
+    .prog-step.cur .prog-dot { background: var(--accent); box-shadow: 0 0 6px rgba(14,165,233,0.5); }
+    .prog-step.done .prog-dot { background: var(--green); }
+
+    /* ── RESULT BOX ── */
+    .result-box { margin-top: 22px; background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; overflow: hidden; }
+    .result-header { display: flex; justify-content: space-between; align-items: center; padding: 12px 18px; border-bottom: 1px solid var(--border); background: #faf9f7; }
+    .result-label { font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.8px; }
+    .copy-btn { padding: 5px 14px; background: var(--text); color: #fff; border: none; border-radius: 6px; font-family: 'Syne', sans-serif; font-size: 11px; font-weight: 700; cursor: pointer; }
+    .result-text { padding: 18px 20px; white-space: pre-wrap; font-family: 'Lora', serif; font-size: 13px; line-height: 1.8; color: var(--text); }
+    .inline-load { display: flex; align-items: center; gap: 8px; padding: 18px 20px; font-size: 13px; color: var(--muted); font-style: italic; }
+
+    /* ── CARD ── */
+    .card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 14px; padding: 22px; margin-bottom: 18px; }
+    .card-head { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); margin-bottom: 18px; }
+
+    /* ── QUESTION LIST ── */
+    .q-list { list-style: none; padding: 0; margin-top: 14px; display: flex; flex-direction: column; gap: 8px; counter-reset: q; }
+    .q-list li { background: var(--bg); border: 1.5px solid var(--border); border-radius: 10px; padding: 10px 14px; font-size: 13px; color: var(--muted); cursor: pointer; transition: all 0.15s; counter-increment: q; line-height: 1.5; }
+    .q-list li::before { content: counter(q) ". "; color: var(--accent); font-weight: 700; font-family: 'Syne', sans-serif; }
+    .q-list li.sel { border-color: var(--accent); background: #eff6ff; color: var(--text); }
+
+    /* ── TRACKER ── */
+    .stat-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 10px; margin-bottom: 24px; }
+    @media (max-width: 500px) { .stat-grid { grid-template-columns: repeat(3, 1fr); } }
+    .stat-card { background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px 10px; text-align: center; border-top: 3px solid var(--accent); }
+    .stat-n { display: block; font-family: 'Syne', sans-serif; font-size: 26px; font-weight: 800; color: var(--accent); }
+    .stat-l { display: block; font-family: 'Syne', sans-serif; font-size: 10px; font-weight: 700; color: var(--muted); text-transform: uppercase; letter-spacing: 0.5px; margin-top: 2px; }
+    .tracker-bar { display: flex; justify-content: space-between; align-items: center; margin-bottom: 14px; gap: 10px; flex-wrap: wrap; }
+    .add-job-btn { padding: 8px 16px; border: 1.5px solid var(--text); border-radius: 8px; background: transparent; color: var(--text); font-family: 'Syne', sans-serif; font-size: 12px; font-weight: 700; cursor: pointer; white-space: nowrap; }
+    .add-form { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 14px; margin-bottom: 14px; }
+    .add-form input, .add-form select { flex: 1; min-width: 120px; margin: 0; }
+    .job-table { display: flex; flex-direction: column; gap: 8px; }
+    .empty-state { text-align: center; padding: 40px; color: var(--muted); font-style: italic; }
+    .job-row { display: flex; justify-content: space-between; align-items: center; background: var(--surface); border: 1.5px solid var(--border); border-radius: 12px; padding: 13px 16px; gap: 12px; }
+    .job-main { flex: 1; min-width: 0; }
+    .job-co { font-family: 'Syne', sans-serif; font-size: 14px; font-weight: 700; color: var(--text); }
+    .job-role { font-size: 12px; color: var(--muted); margin-top: 2px; }
+    .job-url { font-size: 11px; color: var(--accent); text-decoration: none; display: inline-block; margin-top: 3px; }
+    .job-right { display: flex; align-items: center; gap: 8px; flex-shrink: 0; }
+    .job-date { font-size: 11px; color: var(--muted); font-family: 'Syne', sans-serif; white-space: nowrap; }
+    .status-sel { background: transparent; border-radius: 20px; padding: 5px 8px; cursor: pointer; width: auto; font-size: 11px; font-weight: 700; font-family: 'Syne', sans-serif; }
+    .del-btn { background: transparent; border: 1.5px solid var(--border); color: var(--muted); border-radius: 6px; width: 28px; height: 28px; cursor: pointer; font-size: 16px; display: flex; align-items: center; justify-content: center; flex-shrink: 0; }
+  </style>
+</head>
+<body>
+<div id="root"></div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react/18.2.0/umd/react.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/react-dom/18.2.0/umd/react-dom.production.min.js"></script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/babel-standalone/7.23.2/babel.min.js"></script>
+
+<script type="text/babel">
+const { useState, useRef, useEffect } = React;
+
+// ── MANO'S RESUME ─────────────────────────────────────────────────────────
+const MANO_RESUME = `Mano Chitra Kumar
+Irvine, CA | 586-292-7502 | manols20@gmail.com | linkedin.com/in/manochitrakumar | github.com/manochitrakumar
+
+PROFESSIONAL SUMMARY
+Data Engineer with 3+ years of production experience designing and maintaining AWS serverless pipelines, ETL/ELT workflows, and scalable analytics solutions. PhD-trained researcher bringing rigorous quantitative analysis and statistical modeling to data quality and architecture. Proven across Snowflake, PostgreSQL, Python, and Tableau in fast-paced enterprise environments — with a track record of improving data reliability, automating manual workflows, and enabling data-driven decisions.
+
+PROFESSIONAL EXPERIENCE
+
+Data Engineer | WiseTech Global | Schaumburg, IL | Jan 2024 – Present
+- Architected and maintained 10+ automated ETL/ELT pipelines on AWS, reducing manual data preparation effort by ~35%.
+- Built serverless, event-driven data workflows using AWS Lambda, S3, and EventBridge.
+- Designed automated data validation and testing frameworks, increasing data accuracy across 5+ production pipelines.
+- Contributed to CI/CD workflows via GitHub Actions, enforcing code quality standards.
+- Built relational data models supporting financial reconciliation and operational analytics for 3+ business units.
+- Containerized data services using Docker and ECR.
+
+Data Engineer | Envase Technologies | Dover, NH | Sept 2022 – Dec 2023
+- Developed 8+ interactive Tableau dashboards for cost-benefit analysis and executive reporting.
+- Built and optimized PostgreSQL and Snowflake databases, improving query performance by ~25%.
+- Led Tableau Server setup and administration for 20+ stakeholders.
+- Authored data dictionaries and data flow diagrams, standardizing business metric definitions.
+- Documented ETL pipeline schemas and maintained technical runbooks.
+
+KEY PROJECTS
+
+Read-Only PostgreSQL MCP Server | WiseTech Global | 2026
+- Built production-grade MCP server enabling AI assistants to securely query live PostgreSQL financial database.
+- Defense-in-depth security: read-only at application + DB level, AWS Secrets Manager credentials, parameterized queries.
+- Stack: Python, FastMCP, psycopg2, AWS Secrets Manager, Boto3, PostgreSQL (RDS), Docker.
+
+SecurSpace Finance Reconciliation Skill Builder | Envase Technologies | 2026
+- Designed structured questionnaire bridging finance domain knowledge and developer prompt-building.
+- Recognized internally; submitted as formal AI Innovation project.
+
+OkCupid ML Clustering & Recommendation System | UCI | 2022
+- KMeans + PCA clustering (7 clusters); Random Forest 95%+ accuracy; end-to-end Flask web app.
+- Stack: Python, scikit-learn, pandas, Flask.
+
+TECHNICAL SKILLS
+Languages: Python, SQL
+Cloud: AWS (Lambda, S3, EventBridge, ECR, Secrets Manager)
+Data Engineering: ETL/ELT, Data Modeling, API Integration, MCP Server Development, ML (scikit-learn)
+Databases: PostgreSQL, Snowflake
+Tools: Docker, Git/GitHub, CI/CD, Tableau, Power BI
+AI: MCP, Claude AI, Prompt Engineering
+
+EDUCATION
+Ph.D., Microbiology — JIPMER, India | 2017
+Certificate in Data Analytics — UC Irvine | 2022
+M.Sc., Life Sciences — Bharathidasan University | 2010
+
+CERTIFICATIONS
+- Software Engineering Principles in Python — DataCamp
+- Data Visualization in Power BI — DataCamp
+- SQL, Databases and ETL — UCI & DataCamp`;
+
+const TRACKER_STATUSES = ["Wishlist","Applied","Interview","Offer","Rejected"];
+const STATUS_COLORS = { Wishlist:"#64748b", Applied:"#f59e0b", Interview:"#3b82f6", Offer:"#10b981", Rejected:"#ef4444" };
+const RESUME_STAGES = [
+  { label:"Parsing job description", duration:3500 },
+  { label:"Identifying required skills & keywords", duration:5000 },
+  { label:"Aligning your Data Engineering experience", duration:6000 },
+  { label:"Rewriting bullets for impact", duration:7000 },
+  { label:"Final polish & ATS optimization", duration:null },
+];
+const TABS = [
+  { label:"Resume", icon:"◈" },
+  { label:"Cover Letter", icon:"✉" },
+  { label:"Interview", icon:"◎" },
+  { label:"Tracker", icon:"⊞" },
+];
+
+// ── API KEY STORAGE ────────────────────────────────────────────────────────
+function getKey() { try { return localStorage.getItem("mano_api_key") || ""; } catch { return ""; } }
+function saveKey(k) { try { localStorage.setItem("mano_api_key", k); } catch {} }
+function clearKey() { try { localStorage.removeItem("mano_api_key"); } catch {} }
+
+function ApiKeyGate({ apiKey, onSave }) {
+  const [val, setVal] = useState("");
+  const [show, setShow] = useState(false);
+  if (apiKey) return (
+    <div className="api-gate">
+      <div className="api-saved">
+        <span className="resume-dot" /> API Key saved
+        <button className="api-clear" onClick={onSave.clear}>Remove</button>
+      </div>
+    </div>
+  );
+  return (
+    <div className="api-gate">
+      <h3>🔑 Enter your Anthropic API Key</h3>
+      <p>This app calls the Claude API directly from your browser. Your key is stored only on this device (localStorage) and never sent anywhere except Anthropic's servers.<br/><br/>
+      Get a key at <a href="https://console.anthropic.com" target="_blank">console.anthropic.com</a> → API Keys.</p>
+      <div className="api-input-row">
+        <input
+          type={show ? "text" : "password"}
+          placeholder="sk-ant-..."
+          value={val}
+          onChange={e => setVal(e.target.value)}
+          onKeyDown={e => e.key === "Enter" && val.startsWith("sk-") && onSave.save(val)}
+        />
+        <button className="go-btn sm" onClick={() => setShow(s => !s)}>{show ? "Hide" : "Show"}</button>
+        <button className="go-btn sm" onClick={() => val.startsWith("sk-") && onSave.save(val)} disabled={!val.startsWith("sk-")}>Save</button>
+      </div>
+    </div>
+  );
+}
+
+// ── STREAMING CALL ─────────────────────────────────────────────────────────
+async function callClaude(apiKey, system, userMessage, onChunk) {
+  const res = await fetch("https://api.anthropic.com/v1/messages", {
+    method: "POST",
+    headers: { "Content-Type": "application/json", "x-api-key": apiKey, "anthropic-version": "2023-06-01", "anthropic-dangerous-direct-browser-access": "true" },
+    body: JSON.stringify({ model:"claude-sonnet-4-20250514", max_tokens:1800, stream:true, system, messages:[{role:"user",content:userMessage}] }),
+  });
+  if (!res.ok) { const e = await res.json(); throw new Error(e.error?.message || "API error"); }
+  const reader = res.body.getReader();
+  const dec = new TextDecoder();
+  let buf = "";
+  while (true) {
+    const { done, value } = await reader.read();
+    if (done) break;
+    buf += dec.decode(value, { stream:true });
+    const lines = buf.split("\n"); buf = lines.pop();
+    for (const line of lines) {
+      if (!line.startsWith("data: ")) continue;
+      const d = line.slice(6).trim();
+      if (d === "[DONE]") return;
+      try { const p = JSON.parse(d); if (p.type==="content_block_delta"&&p.delta?.text) onChunk(p.delta.text); } catch {}
+    }
+  }
+}
+
+// ── PROGRESS ──────────────────────────────────────────────────────────────
+function ResumeProgress({ active, done }) {
+  const [si, setSi] = useState(0);
+  const [pct, setPct] = useState(0);
+  const t = useRef(null);
+  useEffect(() => {
+    if (!active) { if (done) { setPct(100); setSi(RESUME_STAGES.length-1); } return; }
+    setSi(0); setPct(5);
+    let cur = 0;
+    const step = () => { cur++; if (cur < RESUME_STAGES.length) { setSi(cur); setPct(Math.round(((cur+1)/RESUME_STAGES.length)*88)); if (RESUME_STAGES[cur].duration) t.current = setTimeout(step, RESUME_STAGES[cur].duration); } };
+    t.current = setTimeout(step, RESUME_STAGES[0].duration);
+    return () => clearTimeout(t.current);
+  }, [active]);
+  useEffect(() => { if (done && active) { setPct(100); setSi(RESUME_STAGES.length-1); } }, [done, active]);
+  if (!active && !done) return null;
+  const isDone = done && !active;
+  return (
+    <div className="prog-wrap">
+      <div className="prog-top">
+        <div className="prog-status">
+          {isDone ? <span className="prog-check">✓</span> : <span className="prog-spin" />}
+          <span className="prog-msg">{isDone ? "Resume tailored — ready to copy!" : RESUME_STAGES[Math.min(si,RESUME_STAGES.length-1)].label+"…"}</span>
+        </div>
+        <span className="prog-pct">{Math.round(pct)}%</span>
+      </div>
+      <div className="prog-track">
+        <div className="prog-fill" style={{ width:`${pct}%`, background: isDone ? "linear-gradient(90deg,#10b981,#34d399)" : "linear-gradient(90deg,#0ea5e9,#6366f1)" }} />
+      </div>
+      <div className="prog-steps">
+        {RESUME_STAGES.map((s,i) => (
+          <div key={i} className={`prog-step ${isDone||i<si?"done":i===si?"cur":""}`}>
+            <span className="prog-dot" />{s.label}
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── ELAPSED TIMER ──────────────────────────────────────────────────────────
+function ElapsedTimer({ running }) {
+  const [secs, setSecs] = useState(0);
+  const r = useRef(null);
+  useEffect(() => {
+    if (running) { setSecs(0); r.current = setInterval(() => setSecs(s=>s+1), 1000); }
+    else clearInterval(r.current);
+    return () => clearInterval(r.current);
+  }, [running]);
+  if (!running && secs === 0) return null;
+  const m = Math.floor(secs/60), s = secs%60;
+  return <span className="elapsed">{running ? `⏱ ${m>0?m+"m ":""}${s}s` : `✓ Done in ${m>0?m+"m ":""}${s}s`}</span>;
+}
+
+// ── COPY BUTTON ────────────────────────────────────────────────────────────
+function CopyBtn({ text }) {
+  const [copied, setCopied] = useState(false);
+  const copy = () => { navigator.clipboard?.writeText(text).catch(()=>{}); setCopied(true); setTimeout(()=>setCopied(false),2000); };
+  return <button className="copy-btn" onClick={copy}>{copied?"✓ Copied!":"Copy"}</button>;
+}
+
+// ── NOTIFY HOOK ────────────────────────────────────────────────────────────
+function useNotify() {
+  const [perm, setPerm] = useState(() => typeof Notification!=="undefined" ? Notification.permission : "unsupported");
+  const request = async () => { if (typeof Notification==="undefined") return "unsupported"; const r = await Notification.requestPermission(); setPerm(r); return r; };
+  const notify = (title, body) => {
+    if (perm !== "granted") return;
+    try { const n = new Notification(title, { body, tag:"resume-done", requireInteraction:true }); n.onclick = () => { window.focus(); n.close(); }; } catch {}
+  };
+  return { perm, request, notify };
+}
+
+// ── RESUME TAB ─────────────────────────────────────────────────────────────
+function ResumeTab({ apiKey }) {
+  const [jobDesc, setJobDesc] = useState("");
+  const [output, setOutput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [source, setSource] = useState("LinkedIn");
+  const [notifyOn, setNotifyOn] = useState(false);
+  const [error, setError] = useState("");
+  const outputRef = useRef(null);
+  const { perm, request, notify } = useNotify();
+
+  const handleNotify = async () => {
+    if (notifyOn) { setNotifyOn(false); return; }
+    if (perm==="granted") { setNotifyOn(true); return; }
+    const r = await request();
+    if (r==="granted") setNotifyOn(true);
+  };
+
+  const tailor = async () => {
+    if (!jobDesc.trim() || !apiKey) return;
+    setLoading(true); setOutput(""); setError("");
+    const system = `You are an elite resume strategist for Data Engineering and Data Analytics roles.
+Mano Chitra Kumar's resume is provided. Tailor it precisely to the job description.
+Rules:
+- Keep ALL real experience, companies, dates, metrics — never fabricate
+- Rewrite bullets to front-load keywords from the job description
+- Reorder so most relevant experience appears first
+- Write a tailored Professional Summary mirroring the job's language
+- Flag 2-3 skill gaps at end as "⚠ Consider adding:"
+- Output clean plain text, ATS-optimized`;
+    try {
+      await callClaude(apiKey, system, `JOB (from ${source}):\n${jobDesc}\n\nRESUME:\n${MANO_RESUME}`, c => setOutput(p=>p+c));
+      if (notifyOn) notify("✅ Resume Ready, Mano!", "Your tailored resume is done — tap to come back and copy it.");
+    } catch(e) { setError(e.message); }
+    setLoading(false);
+    setTimeout(() => outputRef.current?.scrollIntoView({ behavior:"smooth", block:"start" }), 100);
+  };
+
+  const cc = jobDesc.length;
+  const blocked = perm==="denied", unsupported = perm==="unsupported";
+
+  return (
+    <div className="tab-body">
+      <div className="tab-hero">
+        <h2>Paste a Job Posting</h2>
+        <p>Copy from LinkedIn, Greenhouse, Lever — your resume is pre-loaded.</p>
+      </div>
+      {!apiKey && <p style={{color:"var(--danger)",fontFamily:"Syne,sans-serif",fontSize:13,marginBottom:16}}>⚠ Save your API key above to get started.</p>}
+      <div className="source-row">
+        {["LinkedIn","Greenhouse","Lever","Workday","Other"].map(s=>(
+          <button key={s} className={`src-chip ${source===s?"on":""}`} onClick={()=>setSource(s)}>{s}</button>
+        ))}
+      </div>
+      <div className="paste-area">
+        <div className="paste-label">
+          <span>Job Description</span>
+          <span className={`char-count ${cc>200?"good":""}`}>{cc} chars{cc>200?" ✓":" — paste more for best results"}</span>
+        </div>
+        <textarea value={jobDesc} onChange={e=>setJobDesc(e.target.value)}
+          placeholder="Paste the full job description here — title, responsibilities, requirements, everything…"
+          rows={10} style={{fontSize:14}} />
+      </div>
+      {!unsupported && (
+        <div className={`notify-banner ${notifyOn?"on":""} ${blocked?"blocked":""}`}>
+          <div className="notify-left">
+            <span className="notify-bell">{notifyOn?"🔔":"🔕"}</span>
+            <div>
+              <div className="notify-title">{blocked?"Notifications blocked":notifyOn?"Notify when done — enabled":"Get notified when your resume is ready"}</div>
+              <div className="notify-sub">{blocked?"Enable in browser/phone settings":notifyOn?"Feel free to switch apps — we'll ping you.":"Takes a while. Enable so you can do other things."}</div>
+            </div>
+          </div>
+          {!blocked && <button className={`notify-toggle ${notifyOn?"on":""}`} onClick={handleNotify}>{notifyOn?"On ✓":"Enable"}</button>}
+        </div>
+      )}
+      <div className="go-row">
+        <button className="go-btn" onClick={tailor} disabled={loading||cc<50||!apiKey}>
+          {loading?<><span className="btn-spin"/>Tailoring…</>:"⚡ Tailor My Resume"}
+        </button>
+        <ElapsedTimer running={loading}/>
+      </div>
+      {error && <p style={{color:"var(--danger)",fontSize:13,marginTop:12,fontFamily:"Syne,sans-serif"}}>⚠ {error}</p>}
+      <ResumeProgress active={loading} done={!!output}/>
+      {output && (
+        <div className="result-box" ref={outputRef}>
+          <div className="result-header"><div className="result-label">Tailored Resume</div><CopyBtn text={output}/></div>
+          <pre className="result-text">{output}</pre>
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── COVER LETTER TAB ───────────────────────────────────────────────────────
+function CoverLetterTab({ apiKey }) {
+  const [company, setCompany] = useState("");
+  const [role, setRole] = useState("");
+  const [jobDesc, setJobDesc] = useState("");
+  const [tone, setTone] = useState("Confident");
+  const [output, setOutput] = useState("");
+  const [loading, setLoading] = useState(false);
+  const [error, setError] = useState("");
+
+  const generate = async () => {
+    if (!company||!role||!apiKey) return;
+    setLoading(true); setOutput(""); setError("");
+    const system = `You are a career writer for Data Engineering roles. Write for Mano Chitra Kumar — 3+ years at WiseTech Global and Envase Technologies, expert in AWS, Python, SQL, Snowflake, PostgreSQL, Tableau. Tone: ${tone}. Avoid clichés. 3–4 paragraphs.`;
+    try { await callClaude(apiKey, system, `Company: ${company}\nRole: ${role}\nJob: ${jobDesc||"Not provided"}\n\nResume:\n${MANO_RESUME}`, c=>setOutput(p=>p+c)); }
+    catch(e) { setError(e.message); }
+    setLoading(false);
+  };
+
+  return (
+    <div className="tab-body">
+      <div className="tab-hero"><h2>Cover Letter Generator</h2><p>Your background is pre-loaded. Just add the company and role.</p></div>
+      <div className="two-col">
+        <div className="field"><label>Company</label><input value={company} onChange={e=>setCompany(e.target.value)} placeholder="e.g. Databricks"/></div>
+        <div className="field"><label>Role</label><input value={role} onChange={e=>setRole(e.target.value)} placeholder="e.g. Data Engineer"/></div>
+      </div>
+      <div className="field"><label>Job Description <span className="opt">(optional)</span></label><textarea value={jobDesc} onChange={e=>setJobDesc(e.target.value)} placeholder="Paste job description for a more targeted letter…" rows={4}/></div>
+      <div className="field"><label>Tone</label>
+        <div className="chip-row">{["Confident","Warm","Technical","Bold"].map(t=><button key={t} className={`src-chip ${tone===t?"on":""}`} onClick={()=>setTone(t)}>{t}</button>)}</div>
+      </div>
+      <button className="go-btn" onClick={generate} disabled={loading||!company||!role||!apiKey}>
+        {loading?<><span className="btn-spin"/>Writing…</>:"✦ Generate Cover Letter"}
+      </button>
+      {error && <p style={{color:"var(--danger)",fontSize:13,marginTop:12,fontFamily:"Syne,sans-serif"}}>⚠ {error}</p>}
+      {(loading||output) && (
+        <div className="result-box" style={{marginTop:22}}>
+          <div className="result-header"><div className="result-label">Cover Letter</div>{output&&<CopyBtn text={output}/>}</div>
+          {loading&&!output?<div className="inline-load"><span className="prog-spin"/>Writing your letter…</div>:<pre className="result-text">{output}</pre>}
+        </div>
+      )}
+    </div>
+  );
+}
+
+// ── INTERVIEW TAB ──────────────────────────────────────────────────────────
+function InterviewTab({ apiKey }) {
+  const [role, setRole] = useState("");
+  const [company, setCompany] = useState("");
+  const [qtype, setQtype] = useState("Technical");
+  const [qs, setQs] = useState([]);
+  const [sel, setSel] = useState("");
+  const [answer, setAnswer] = useState("");
+  const [feedback, setFeedback] = useState("");
+  const [genL, setGenL] = useState(false);
+  const [fbL, setFbL] = useState(false);
+
+  const genQs = async () => {
+    if (!role||!apiKey) return;
+    setGenL(true); setQs([]);
+    let raw="";
+    await callClaude(apiKey, `Expert interviewer for Data Engineering/Analytics roles. Generate 6 ${qtype} questions. Numbered list only.`,
+      `Role: ${role}\nCompany: ${company||"a tech company"}\nBackground: AWS, Python, SQL, Snowflake, PostgreSQL, Tableau, ETL, MCP`,
+      c=>{raw+=c;});
+    setQs(raw.split("\n").filter(l=>/^\d+\./.test(l.trim())).map(l=>l.replace(/^\d+\.\s*/,"").trim()));
+    setGenL(false);
+  };
+
+  const getFb = async () => {
+    if (!sel||!answer||!apiKey) return;
+    setFbL(true); setFeedback("");
+    await callClaude(apiKey, `Senior interview coach for Data Engineering. Evaluate the answer. Give: Strengths ✓, Improve ↑, Stronger sample answer. Be direct.`,
+      `Question: ${sel}\nAnswer: ${answer}`, c=>setFeedback(p=>p+c));
+    setFbL(false);
+  };
+
+  return (
+    <div className="tab-body">
+      <div className="tab-hero"><h2>Interview Prep</h2><p>Practice questions tailored to your Data Engineering background.</p></div>
+      <div className="card">
+        <div className="card-head">Generate Practice Questions</div>
+        <div className="two-col">
+          <div className="field"><label>Role</label><input value={role} onChange={e=>setRole(e.target.value)} placeholder="e.g. Senior Data Engineer"/></div>
+          <div className="field"><label>Company</label><input value={company} onChange={e=>setCompany(e.target.value)} placeholder="e.g. Snowflake"/></div>
+        </div>
+        <div className="field"><label>Type</label>
+          <div className="chip-row">{["Technical","Behavioral","System Design","SQL / Python"].map(t=><button key={t} className={`src-chip ${qtype===t?"on":""}`} onClick={()=>setQtype(t)}>{t}</button>)}</div>
+        </div>
+        <button className="go-btn sm" onClick={genQs} disabled={genL||!role||!apiKey}>
+          {genL?<><span className="btn-spin"/>Generating…</>:"Generate Questions"}
+        </button>
+        {qs.length>0 && <ol className="q-list">{qs.map((q,i)=><li key={i} className={sel===q?"sel":""} onClick={()=>{setSel(q);setAnswer("");setFeedback("");}}>{q}</li>)}</ol>}
+      </div>
+      <div className="card">
+        <div className="card-head">Practice Your Answer</div>
+        <div className="field"><label>Question</label><input value={sel} onChange={e=>setSel(e.target.value)} placeholder="Click above or type your own…"/></div>
+        <div className="field"><label>Your Answer</label><textarea value={answer} onChange={e=>setAnswer(e.target.value)} placeholder="Use the STAR method for behavioral questions…" rows={5}/></div>
+        <button className="go-btn sm" onClick={getFb} disabled={fbL||!sel||!answer||!apiKey}>
+          {fbL?<><span className="btn-spin"/>Analyzing…</>:"Get Feedback"}
+        </button>
+        {(fbL||feedback) && (
+          <div className="result-box" style={{marginTop:14}}>
+            <div className="result-header"><div className="result-label">Coach Feedback</div>{feedback&&<CopyBtn text={feedback}/>}</div>
+            {fbL&&!feedback?<div className="inline-load"><span className="prog-spin"/>Analyzing…</div>:<pre className="result-text">{feedback}</pre>}
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}
+
+// ── TRACKER TAB ────────────────────────────────────────────────────────────
+function TrackerTab() {
+  const load = () => { try { return JSON.parse(localStorage.getItem("mano_jobs")||"null") || [
+    {id:1,company:"Databricks",role:"Data Engineer",status:"Wishlist",date:"2026-04-10",url:""},
+    {id:2,company:"Snowflake",role:"Data Engineer II",status:"Applied",date:"2026-04-08",url:""},
+  ]; } catch { return []; } };
+  const [jobs, setJobsRaw] = useState(load);
+  const setJobs = v => { setJobsRaw(v); try { localStorage.setItem("mano_jobs", JSON.stringify(v)); } catch {} };
+  const [form, setForm] = useState({company:"",role:"",status:"Wishlist",date:new Date().toISOString().split("T")[0],url:""});
+  const [open, setOpen] = useState(false);
+  const [filter, setFilter] = useState("All");
+
+  const add = () => {
+    if (!form.company||!form.role) return;
+    setJobs([...jobs,{...form,id:Date.now()}]);
+    setForm({company:"",role:"",status:"Wishlist",date:new Date().toISOString().split("T")[0],url:""});
+    setOpen(false);
+  };
+
+  const counts = TRACKER_STATUSES.reduce((a,s)=>({...a,[s]:jobs.filter(j=>j.status===s).length}),{});
+  const filtered = filter==="All"?jobs:jobs.filter(j=>j.status===filter);
+
+  return (
+    <div className="tab-body">
+      <div className="tab-hero"><h2>Application Tracker</h2><p>Track every application. Saved on this device.</p></div>
+      <div className="stat-grid">
+        {TRACKER_STATUSES.map(s=>(
+          <div key={s} className="stat-card" style={{"--accent":STATUS_COLORS[s]}}>
+            <span className="stat-n">{counts[s]}</span><span className="stat-l">{s}</span>
+          </div>
+        ))}
+      </div>
+      <div className="tracker-bar">
+        <div className="chip-row">{["All",...TRACKER_STATUSES].map(f=><button key={f} className={`src-chip ${filter===f?"on":""}`} onClick={()=>setFilter(f)}>{f}</button>)}</div>
+        <button className="add-job-btn" onClick={()=>setOpen(o=>!o)}>+ Add Job</button>
+      </div>
+      {open && (
+        <div className="add-form">
+          <input placeholder="Company" value={form.company} onChange={e=>setForm({...form,company:e.target.value})}/>
+          <input placeholder="Role" value={form.role} onChange={e=>setForm({...form,role:e.target.value})}/>
+          <select value={form.status} onChange={e=>setForm({...form,status:e.target.value})}>{TRACKER_STATUSES.map(s=><option key={s}>{s}</option>)}</select>
+          <input type="date" value={form.date} onChange={e=>setForm({...form,date:e.target.value})}/>
+          <input placeholder="Job URL (optional)" value={form.url} onChange={e=>setForm({...form,url:e.target.value})}/>
+          <button className="go-btn sm" onClick={add}>Save</button>
+        </div>
+      )}
+      <div className="job-table">
+        {filtered.length===0&&<div className="empty-state">No applications here yet.</div>}
+        {filtered.map(job=>(
+          <div key={job.id} className="job-row">
+            <div className="job-main">
+              <div className="job-co">{job.company}</div>
+              <div className="job-role">{job.role}</div>
+              {job.url&&<a className="job-url" href={job.url} target="_blank" rel="noreferrer">↗ View posting</a>}
+            </div>
+            <div className="job-right">
+              <span className="job-date">{job.date}</span>
+              <select className="status-sel" value={job.status}
+                style={{color:STATUS_COLORS[job.status],borderColor:STATUS_COLORS[job.status]+"55"}}
+                onChange={e=>setJobs(jobs.map(j=>j.id===job.id?{...j,status:e.target.value}:j))}>
+                {TRACKER_STATUSES.map(s=><option key={s}>{s}</option>)}
+              </select>
+              <button className="del-btn" onClick={()=>setJobs(jobs.filter(j=>j.id!==job.id))}>×</button>
+            </div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+// ── APP ────────────────────────────────────────────────────────────────────
+function App() {
+  const [active, setActive] = useState(0);
+  const [apiKey, setApiKey] = useState(getKey);
+
+  const handleSave = (k) => { saveKey(k); setApiKey(k); };
+  const handleClear = () => { clearKey(); setApiKey(""); };
+
+  return (
+    <div className="shell">
+      {/* Desktop sidebar */}
+      <aside className="sidebar">
+        <div className="brand">
+          <div className="brand-name">Mano's<br/>Job Hub</div>
+          <div className="brand-sub">Career Assistant</div>
+        </div>
+        <nav className="nav">
+          {TABS.map((t,i)=>(
+            <div key={t.label} className={`nav-item ${active===i?"active":""}`} onClick={()=>setActive(i)}>
+              <span className="nav-icon">{t.icon}</span>{t.label}
+            </div>
+          ))}
+        </nav>
+        <div className="sidebar-footer">
+          <div className="resume-badge">
+            <strong>Resume Loaded</strong>
+            <span><span className="resume-dot"/>Mano Chitra Kumar</span>
+          </div>
+        </div>
+      </aside>
+
+      {/* Main */}
+      <main className="main">
+        <ApiKeyGate apiKey={apiKey} onSave={{ save:handleSave, clear:handleClear }}/>
+        {active===0 && <ResumeTab apiKey={apiKey}/>}
+        {active===1 && <CoverLetterTab apiKey={apiKey}/>}
+        {active===2 && <InterviewTab apiKey={apiKey}/>}
+        {active===3 && <TrackerTab/>}
+      </main>
+
+      {/* Mobile bottom nav */}
+      <nav className="bottom-nav">
+        {TABS.map((t,i)=>(
+          <div key={t.label} className={`bn-item ${active===i?"active":""}`} onClick={()=>setActive(i)}>
+            <span className="bn-icon">{t.icon}</span>{t.label}
+          </div>
+        ))}
+      </nav>
+    </div>
+  );
+}
+
+ReactDOM.createRoot(document.getElementById("root")).render(<App/>);
+</script>
+
+<!-- Service Worker for offline / PWA -->
+<script>
+if ('serviceWorker' in navigator) {
+  const sw = `
+    const CACHE = 'mano-job-hub-v1';
+    const PRECACHE = [location.href];
+    self.addEventListener('install', e => e.waitUntil(caches.open(CACHE).then(c => c.addAll(PRECACHE))));
+    self.addEventListener('fetch', e => e.respondWith(caches.match(e.request).then(r => r || fetch(e.request))));
+  `;
+  const blob = new Blob([sw], {type:'application/javascript'});
+  navigator.serviceWorker.register(URL.createObjectURL(blob)).catch(()=>{});
+}
+</script>
+</body>
+</html>
